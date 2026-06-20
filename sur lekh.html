@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>សួរលេង — ល្បែងសំណួរចំណេះដឹង</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Moul&family=Battambang:wght@400;700&display=swap');
+
+  :root{
+    --bg: #0F2A26;
+    --bg-2: #163C36;
+    --gold: #D9A441;
+    --gold-light: #F0C674;
+    --cream: #F4EDE0;
+    --terracotta: #C0563A;
+    --green-correct: #4F9D69;
+    --red-wrong: #B84B3E;
+    --shadow: rgba(0,0,0,0.35);
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(217,164,65,0.10), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(217,164,65,0.08), transparent 45%),
+      linear-gradient(160deg, var(--bg), var(--bg-2));
+    font-family: 'Battambang', sans-serif;
+    color: var(--cream);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding: 24px;
+  }
+
+  .frame{
+    width: 100%;
+    max-width: 640px;
+    position: relative;
+  }
+
+  /* decorative top motif - simplified stupa-line border */
+  .motif{
+    height: 10px;
+    width: 100%;
+    background: repeating-linear-gradient(
+      135deg,
+      var(--gold) 0px, var(--gold) 10px,
+      transparent 10px, transparent 20px
+    );
+    opacity: 0.8;
+    border-radius: 4px;
+    margin-bottom: 18px;
+  }
+
+  .card{
+    background: linear-gradient(180deg, rgba(244,237,224,0.06), rgba(244,237,224,0.02));
+    border: 1px solid rgba(217,164,65,0.35);
+    border-radius: 18px;
+    padding: 32px 28px 28px;
+    box-shadow: 0 20px 50px var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before{
+    content:"";
+    position:absolute;
+    top:-60px; right:-60px;
+    width:180px; height:180px;
+    background: radial-gradient(circle, rgba(217,164,65,0.18), transparent 70%);
+  }
+
+  h1{
+    font-family: 'Moul', serif;
+    font-size: 2rem;
+    color: var(--gold-light);
+    text-align:center;
+    margin: 0 0 6px;
+    letter-spacing: 1px;
+    text-shadow: 0 2px 12px rgba(217,164,65,0.25);
+  }
+
+  .subtitle{
+    text-align:center;
+    font-size: 0.85rem;
+    color: rgba(244,237,224,0.65);
+    margin-bottom: 22px;
+    letter-spacing: 0.5px;
+  }
+
+  /* SCREENS */
+  .screen{ display:none; }
+  .screen.active{ display:block; animation: fadeIn 0.35s ease; }
+
+  @keyframes fadeIn{
+    from{ opacity:0; transform: translateY(6px); }
+    to{ opacity:1; transform: translateY(0); }
+  }
+
+  /* START SCREEN */
+  .start-art{
+    font-size: 3.2rem;
+    text-align:center;
+    margin-bottom: 14px;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,0.3));
+  }
+
+  .difficulty-row{
+    display:flex;
+    gap: 10px;
+    justify-content:center;
+    margin: 18px 0 24px;
+    flex-wrap: wrap;
+  }
+
+  .chip{
+    background: transparent;
+    border: 1.5px solid rgba(217,164,65,0.5);
+    color: var(--cream);
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-family: 'Battambang', sans-serif;
+    font-size: 0.95rem;
+    cursor:pointer;
+    transition: all 0.2s ease;
+  }
+  .chip:hover{ border-color: var(--gold-light); background: rgba(217,164,65,0.12); }
+  .chip.selected{
+    background: var(--gold);
+    color: #1a1a1a;
+    border-color: var(--gold);
+    font-weight: 700;
+  }
+
+  .btn-main{
+    display:block;
+    width: 100%;
+    background: linear-gradient(135deg, var(--gold), #B8862F);
+    color: #1F1605;
+    border: none;
+    padding: 16px;
+    border-radius: 14px;
+    font-family: 'Battambang', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    box-shadow: 0 8px 20px rgba(217,164,65,0.25);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn-main:hover{ transform: translateY(-2px); box-shadow: 0 12px 24px rgba(217,164,65,0.35); }
+  .btn-main:active{ transform: translateY(0px); }
+  .btn-main:focus-visible{ outline: 3px solid var(--gold-light); outline-offset: 3px; }
+
+  /* QUIZ SCREEN */
+  .progress-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom: 16px;
+    font-size: 0.9rem;
+    color: rgba(244,237,224,0.75);
+  }
+
+  .progress-bar{
+    flex:1;
+    height: 8px;
+    background: rgba(244,237,224,0.12);
+    border-radius: 99px;
+    margin: 0 14px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    background: linear-gradient(90deg, var(--terracotta), var(--gold));
+    border-radius: 99px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  .score-pill{
+    background: rgba(217,164,65,0.15);
+    border: 1px solid rgba(217,164,65,0.4);
+    padding: 4px 12px;
+    border-radius: 99px;
+    font-weight: 700;
+    color: var(--gold-light);
+    white-space: nowrap;
+  }
+
+  .timer-ring{
+    width: 46px; height: 46px;
+    flex-shrink:0;
+  }
+
+  .question-box{
+    background: rgba(0,0,0,0.18);
+    border-left: 4px solid var(--gold);
+    border-radius: 10px;
+    padding: 20px;
+    font-size: 1.15rem;
+    line-height: 1.6;
+    margin-bottom: 22px;
+    min-height: 70px;
+  }
+
+  .options{
+    display:grid;
+    gap: 12px;
+  }
+
+  .opt{
+    background: rgba(244,237,224,0.05);
+    border: 1.5px solid rgba(244,237,224,0.18);
+    color: var(--cream);
+    padding: 14px 18px;
+    border-radius: 12px;
+    font-family: 'Battambang', sans-serif;
+    font-size: 1rem;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    display:flex;
+    align-items:center;
+    gap: 12px;
+  }
+
+  .opt .letter{
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: rgba(217,164,65,0.15);
+    border: 1px solid rgba(217,164,65,0.4);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size: 0.85rem;
+    flex-shrink:0;
+    font-weight: 700;
+  }
+
+  .opt:hover:not(.locked){
+    border-color: var(--gold-light);
+    background: rgba(217,164,65,0.10);
+    transform: translateX(3px);
+  }
+  .opt:focus-visible{ outline: 3px solid var(--gold-light); outline-offset: 2px; }
+
+  .opt.correct{
+    background: rgba(79,157,105,0.25);
+    border-color: var(--green-correct);
+  }
+  .opt.correct .letter{ background: var(--green-correct); border-color: var(--green-correct); color:#fff; }
+
+  .opt.wrong{
+    background: rgba(184,75,62,0.25);
+    border-color: var(--red-wrong);
+  }
+  .opt.wrong .letter{ background: var(--red-wrong); border-color: var(--red-wrong); color:#fff; }
+
+  .opt.locked{ cursor: default; }
+  .opt.dim{ opacity: 0.5; }
+
+  .feedback-line{
+    text-align:center;
+    margin-top: 16px;
+    min-height: 24px;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+  .feedback-line.correct{ color: var(--green-correct); }
+  .feedback-line.wrong{ color: #E89483; }
+
+  .next-hint{
+    text-align:center;
+    margin-top: 6px;
+    font-size: 0.8rem;
+    color: rgba(244,237,224,0.5);
+  }
+
+  /* RESULT SCREEN */
+  .result-emoji{
+    font-size: 3.5rem;
+    text-align:center;
+    margin-bottom: 8px;
+  }
+  .result-title{
+    font-family:'Moul', serif;
+    text-align:center;
+    font-size: 1.6rem;
+    color: var(--gold-light);
+    margin-bottom: 6px;
+  }
+  .result-score{
+    text-align:center;
+    font-size: 2.4rem;
+    font-weight: 700;
+    color: var(--cream);
+    margin-bottom: 4px;
+  }
+  .result-sub{
+    text-align:center;
+    color: rgba(244,237,224,0.6);
+    margin-bottom: 26px;
+    font-size: 0.95rem;
+  }
+
+  .result-stats{
+    display:flex;
+    justify-content: space-around;
+    margin-bottom: 26px;
+    gap: 10px;
+  }
+  .stat{
+    text-align:center;
+    flex:1;
+    background: rgba(244,237,224,0.05);
+    border-radius: 12px;
+    padding: 14px 8px;
+    border: 1px solid rgba(217,164,65,0.2);
+  }
+  .stat .num{ font-size: 1.4rem; font-weight:700; color: var(--gold-light); display:block; }
+  .stat .lbl{ font-size: 0.75rem; color: rgba(244,237,224,0.6); }
+
+  .btn-secondary{
+    display:block;
+    width:100%;
+    background: transparent;
+    border: 1.5px solid rgba(217,164,65,0.5);
+    color: var(--cream);
+    padding: 13px;
+    border-radius: 14px;
+    font-family:'Battambang', sans-serif;
+    font-size: 1rem;
+    cursor:pointer;
+    margin-top: 10px;
+    transition: all 0.2s ease;
+  }
+  .btn-secondary:hover{ background: rgba(217,164,65,0.1); border-color: var(--gold-light); }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation: none !important; transition: none !important; }
+  }
+
+  @media (max-width: 420px){
+    .card{ padding: 24px 18px 22px; }
+    h1{ font-size: 1.6rem; }
+    .start-art{ font-size: 2.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="frame">
+  <div class="motif"></div>
+  <div class="card">
+
+    <!-- START SCREEN -->
+    <div class="screen active" id="screen-start">
+      <div class="start-art">🏯</div>
+      <h1>សួរលេង</h1>
+      <p class="subtitle">ល្បែងសំណួរចំណេះដឹងទូទៅ — តេស្តខួរក្បាលអ្នក!</p>
+
+      <p style="text-align:center; margin-bottom:8px; color:rgba(244,237,224,0.75); font-size:0.9rem;">ជ្រើសកម្រិតលំបាក</p>
+      <div class="difficulty-row" id="difficultyRow">
+        <button class="chip selected" data-diff="easy">ងាយ</button>
+        <button class="chip" data-diff="medium">មធ្យម</button>
+        <button class="chip" data-diff="hard">ពិបាក</button>
+        <button class="chip" data-diff="mix">លាយ</button>
+      </div>
+
+      <button class="btn-main" id="startBtn">ចាប់ផ្តើមលេង ✦</button>
+    </div>
+
+    <!-- QUIZ SCREEN -->
+    <div class="screen" id="screen-quiz">
+      <div class="progress-row">
+        <span id="qCounter">សំណួរ ១/១០</span>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <span class="score-pill" id="scorePill">⭐ 0</span>
+      </div>
+
+      <div class="question-box" id="questionText">សំណួរនៅទីនេះ...</div>
+
+      <div class="options" id="optionsContainer"></div>
+
+      <div class="feedback-line" id="feedbackLine"></div>
+      <div class="next-hint" id="nextHint"></div>
+    </div>
+
+    <!-- RESULT SCREEN -->
+    <div class="screen" id="screen-result">
+      <div class="result-emoji" id="resultEmoji">🏆</div>
+      <div class="result-title" id="resultTitle">អស់ការលេង!</div>
+      <div class="result-score" id="resultScore">0 / 10</div>
+      <div class="result-sub" id="resultSub">សូមអបអរសាទរ!</div>
+
+      <div class="result-stats">
+        <div class="stat">
+          <span class="num" id="statCorrect">0</span>
+          <span class="lbl">ត្រូវ</span>
+        </div>
+        <div class="stat">
+          <span class="num" id="statWrong">0</span>
+          <span class="lbl">ខុស</span>
+        </div>
+        <div class="stat">
+          <span class="num" id="statStreak">0</span>
+          <span class="lbl">ត្រូវជាប់គ្នាខ្ពស់ៗ</span>
+        </div>
+      </div>
+
+      <button class="btn-main" id="playAgainBtn">លេងម្តងទៀត</button>
+      <button class="btn-secondary" id="changeDiffBtn">ប្តូរកម្រិត</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+
+  // ===== QUESTION BANK =====
+  const QUESTIONS = {
+    easy: [
+      { q: "តើប្រទេសកម្ពុជាមានរដ្ឋធានីឈ្មោះអ្វី?", opts: ["ភ្នំពេញ", "សៀមរាប", "បាត់ដំបង", "កំពង់ចាម"], a: 0 },
+      { q: "តើព្រះអាទិត្យរះនៅទិសណា?", opts: ["ខាងលិច", "ខាងជើង", "ខាងកើត", "ខាងត្បូង"], a: 2 },
+      { q: "តើមួយឆ្នាំមានប៉ុន្មានខែ?", opts: ["10", "12", "11", "13"], a: 1 },
+      { q: "តើទឹកកក គឺជាសភាពអ្វីរបស់ទឹក?", opts: ["ឧស្ម័ន", "រាវ", "រឹង", "ផ្សែង"], a: 2 },
+      { q: "តើសត្វអ្វីត្រូវគេចាត់ទុកជា\"ស្តេចព្រៃ\"?", opts: ["ដំរី", "ខ្លា", "តោ", "ខ្លាធំ"], a: 2 },
+      { q: "តើប្រាសាទអង្គរវត្តស្ថិតនៅខេត្តណា?", opts: ["កណ្ដាល", "សៀមរាប", "តាកែវ", "កំពត"], a: 1 },
+      { q: "តើពណ៌អ្វីកើតពីការលាយពណ៌ខៀវ និងលឿង?", opts: ["ក្រហម", "បៃតង", "ស្វាយ", "ខ្មៅ"], a: 1 },
+      { q: "តើ 5 + 7 មានចំលើយប៉ុន្មាន?", opts: ["11", "12", "13", "10"], a: 1 },
+      { q: "តើភ្នែករបស់មនុស្សប្រើសម្រាប់ធ្វើអ្វី?", opts: ["ស្តាប់", "មើល", "ហិត", "ភ្លក់"], a: 1 },
+      { q: "តើថ្ងៃណាមកបន្ទាប់ពីថ្ងៃច័ន្ទ?", opts: ["អង្គារ", "ព្រហស្បតិ៍", "សុក្រ", "សៅរ៍"], a: 0 },
+    ],
+    medium: [
+      { q: "តើទន្លេមេគង្គមានប្រវែងវែងបង្អស់ទីប៉ុន្មាននៅលើពិភពលោក?", opts: ["ទី៧", "ទី១២", "ទី១៥", "ទី២០"], a: 1 },
+      { q: "តើព្រះបាទជយវរ្ម័នទី៧ ស្ថាបនាប្រាសាទណាមួយ?", opts: ["អង្គរវត្ត", "បាយ័ន", "បន្ទាយឆ្មារ", "ភ្នំបាខែង"], a: 1 },
+      { q: "តើទ្វីបណាធំជាងគេនៅលើផែនដី?", opts: ["អាហ្រ្វិក", "អាស៊ី", "អឺរ៉ុប", "អាមេរិកខាងជើង"], a: 1 },
+      { q: "តើធាតុគីមីណាមានសញ្ញាសម្គាល់ថា O?", opts: ["ខារបន", "អុកស៊ីសែន", "អ៊ីដ្រូសែន", "សូដ្យូម"], a: 1 },
+      { q: "តើគ្រឹះស្ថានចេញលុយ និងគ្រប់គ្រងប្រាក់នៅកម្ពុជាមានឈ្មោះអ្វី?", opts: ["ធនាគារជាតិនៃកម្ពុជា", "ធនាគារពិភពលោក", "មូលនិធិរូបិយវត្ថុអន្តរជាតិ", "ធនាគារអភិវឌ្ឍន៍អាស៊ី"], a: 0 },
+      { q: "តើភ្នំអេវើរេស្តស្ថិតនៅប្រទេសណា (ព្រំដែន)?", opts: ["ឥណ្ឌា និងចិន", "នេប៉ាល់ និងចិន", "ប៉ាគីស្ថាន និងអាហ្កានីស្ថង់", "ភូតថាន់ និងឥណ្ឌា"], a: 1 },
+      { q: "តើភាគរយនៃទឹកនៅលើផែនដីប្រហែលប៉ុន្មាន?", opts: ["50%", "71%", "85%", "60%"], a: 1 },
+      { q: "តើនរណាជាអ្នកគូររូបគំនូរ \"Mona Lisa\"?", opts: ["Pablo Picasso", "Vincent van Gogh", "Leonardo da Vinci", "Michelangelo"], a: 2 },
+      { q: "តើភាសាកម្ពុជាជារបស់ត្រកូលភាសាអ្វី?", opts: ["តៃ-កាដាយ", "អូស្ត្រូអាស៊ាទិក", "ស៊ីណូទីបេតង់", "ម៉ាឡាយូ-ប៉ូលីណេស៊ី"], a: 1 },
+      { q: "តើភពណាក្នុងប្រព័ន្ធព្រះអាទិត្យធំជាងគេ?", opts: ["ផែនដី", "សៅរ៍", "ព្រហស្បតិ៍", "អង្គារ"], a: 2 },
+    ],
+    hard: [
+      { q: "តើព្រះបាទសុរិយវរ្ម័នទី២ បានស្ថាបនាប្រាសាទអង្គរវត្តក្នុងសតវត្សរ៍ណា?", opts: ["សតវត្សទី១០", "សតវត្សទី១២", "សតវត្សទី១៤", "សតវត្សទី៩"], a: 1 },
+      { q: "តើធាតុគីមីណាមានលេខអាតូម 79?", opts: ["ប្រាក់", "មាស", "ប្លាទីន", "ស័ង្កសី"], a: 1 },
+      { q: "តើនរណាជាអ្នកបង្កើតទ្រឹស្តីទំនាញ (Theory of Relativity)?", opts: ["Isaac Newton", "Albert Einstein", "Stephen Hawking", "Niels Bohr"], a: 1 },
+      { q: "តើប្រទេសណាមានចំនួនប្រជាជនច្រើនជាងគេលំដាប់ទី១លើពិភពលោកបច្ចុប្បន្ន?", opts: ["ចិន", "ឥណ្ឌា", "សហរដ្ឋអាមេរិក", "ឥណ្ឌូនេស៊ី"], a: 1 },
+      { q: "តើសន្ធិសញ្ញាប៉ារីសស្តីពីសន្តិភាពកម្ពុជាបានចុះហត្ថលេខានៅឆ្នាំណា?", opts: ["1989", "1991", "1993", "1995"], a: 1 },
+      { q: "តើឯកតារង្វាស់អង្កត់ផ្ចិតព្រះអាទិត្យហៅថាអ្វី?", opts: ["Light Year", "Parsec", "Astronomical Unit", "Kilometer"], a: 2 },
+      { q: "តើខួរក្បាលមនុស្សមានចំនួនណឺរុនប្រហែលប៉ុន្មាន?", opts: ["86 លាន", "86 ពាន់លាន", "8.6 ពាន់លាន", "860 លាន"], a: 1 },
+      { q: "តើព្រះបាទនរោត្តម សីហនុ ឡើងសោយរាជ្យជាស្តេចលើកទីមួយនៅឆ្នាំណា?", opts: ["1941", "1945", "1953", "1960"], a: 0 },
+      { q: "តើធម្មជាតិនៃពន្លឺមានលក្ខណៈអ្វី (dual nature)?", opts: ["រលក និងកម្លាំង", "រលក និងភាគល្អិត", "ភាគល្អិត និងថាមពល", "កម្លាំង និងថាមពល"], a: 1 },
+      { q: "តើទីក្រុងណាត្រូវបានគេចាត់ទុកជា \"កំណើតប្រជាធិបតេយ្យសម័យទំនើប\"?", opts: ["រ៉ូម", "អាថែន", "ឡុងដ៍", "ប៉ារីស"], a: 1 },
+    ]
+  };
+
+  function getMixQuestions(){
+    const all = [...QUESTIONS.easy, ...QUESTIONS.medium, ...QUESTIONS.hard];
+    return shuffle(all).slice(0, 10);
+  }
+
+  function shuffle(arr){
+    const a = [...arr];
+    for(let i = a.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // ===== STATE =====
+  let state = {
+    difficulty: 'easy',
+    questions: [],
+    currentIndex: 0,
+    score: 0,
+    correctCount: 0,
+    wrongCount: 0,
+    streak: 0,
+    bestStreak: 0,
+    locked: false,
+  };
+
+  // ===== DOM REFS =====
+  const screens = {
+    start: document.getElementById('screen-start'),
+    quiz: document.getElementById('screen-quiz'),
+    result: document.getElementById('screen-result'),
+  };
+
+  const difficultyRow = document.getElementById('difficultyRow');
+  const startBtn = document.getElementById('startBtn');
+  const qCounter = document.getElementById('qCounter');
+  const progressFill = document.getElementById('progressFill');
+  const scorePill = document.getElementById('scorePill');
+  const questionText = document.getElementById('questionText');
+  const optionsContainer = document.getElementById('optionsContainer');
+  const feedbackLine = document.getElementById('feedbackLine');
+  const nextHint = document.getElementById('nextHint');
+
+  const resultEmoji = document.getElementById('resultEmoji');
+  const resultTitle = document.getElementById('resultTitle');
+  const resultScore = document.getElementById('resultScore');
+  const resultSub = document.getElementById('resultSub');
+  const statCorrect = document.getElementById('statCorrect');
+  const statWrong = document.getElementById('statWrong');
+  const statStreak = document.getElementById('statStreak');
+  const playAgainBtn = document.getElementById('playAgainBtn');
+  const changeDiffBtn = document.getElementById('changeDiffBtn');
+
+  function showScreen(name){
+    Object.values(screens).forEach(s => s.classList.remove('active'));
+    screens[name].classList.add('active');
+  }
+
+  // ===== DIFFICULTY SELECTION =====
+  difficultyRow.addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip');
+    if(!chip) return;
+    difficultyRow.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+    chip.classList.add('selected');
+    state.difficulty = chip.dataset.diff;
+  });
+
+  startBtn.addEventListener('click', startGame);
+  playAgainBtn.addEventListener('click', startGame);
+  changeDiffBtn.addEventListener('click', () => showScreen('start'));
+
+  function startGame(){
+    state.questions = state.difficulty === 'mix'
+      ? getMixQuestions()
+      : shuffle(QUESTIONS[state.difficulty]).slice(0, 10);
+    state.currentIndex = 0;
+    state.score = 0;
+    state.correctCount = 0;
+    state.wrongCount = 0;
+    state.streak = 0;
+    state.bestStreak = 0;
+    state.locked = false;
+    showScreen('quiz');
+    renderQuestion();
+  }
+
+  function renderQuestion(){
+    state.locked = false;
+    const total = state.questions.length;
+    const q = state.questions[state.currentIndex];
+
+    qCounter.textContent = `សំណួរ ${state.currentIndex + 1}/${total}`;
+    progressFill.style.width = `${(state.currentIndex / total) * 100}%`;
+    scorePill.textContent = `⭐ ${state.score}`;
+    questionText.textContent = q.q;
+    feedbackLine.textContent = '';
+    feedbackLine.className = 'feedback-line';
+    nextHint.textContent = '';
+
+    const letters = ['ក', 'ខ', 'គ', 'ឃ'];
+    optionsContainer.innerHTML = '';
+
+    q.opts.forEach((optText, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.innerHTML = `<span class="letter">${letters[idx]}</span><span>${optText}</span>`;
+      btn.addEventListener('click', () => selectAnswer(idx, btn, q));
+      optionsContainer.appendChild(btn);
+    });
+  }
+
+  function selectAnswer(idx, btnEl, q){
+    if(state.locked) return;
+    state.locked = true;
+
+    const allOpts = optionsContainer.querySelectorAll('.opt');
+    allOpts.forEach(o => o.classList.add('locked'));
+
+    const isCorrect = idx === q.a;
+
+    if(isCorrect){
+      btnEl.classList.add('correct');
+      state.score += 10 + (state.streak * 2);
+      state.correctCount++;
+      state.streak++;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+      feedbackLine.textContent = state.streak > 1 ? `ត្រូវហើយ! 🔥 ត្រូវជាប់គ្នា ${state.streak} ដង` : 'ត្រូវហើយ! ✦';
+      feedbackLine.classList.add('correct');
+    } else {
+      btnEl.classList.add('wrong');
+      allOpts[q.a].classList.add('correct');
+      state.wrongCount++;
+      state.streak = 0;
+      feedbackLine.textContent = 'មិនត្រូវទេ — ព្យាយាមលើកក្រោយ!';
+      feedbackLine.classList.add('wrong');
+    }
+
+    allOpts.forEach((o, i) => {
+      if(i !== idx && i !== q.a) o.classList.add('dim');
+    });
+
+    scorePill.textContent = `⭐ ${state.score}`;
+
+    const total = state.questions.length;
+    const isLast = state.currentIndex === total - 1;
+    nextHint.textContent = isLast ? 'កំពុងបង្ហាញលទ្ធផល...' : 'ទៅសំណួរបន្ទាប់...';
+
+    setTimeout(() => {
+      if(isLast){
+        showResult();
+      } else {
+        state.currentIndex++;
+        renderQuestion();
+      }
+    }, 1400);
+  }
+
+  function showResult(){
+    progressFill.style.width = '100%';
+    showScreen('result');
+    const total = state.questions.length;
+    const pct = state.correctCount / total;
+
+    resultScore.textContent = `${state.correctCount} / ${total}`;
+    statCorrect.textContent = state.correctCount;
+    statWrong.textContent = state.wrongCount;
+    statStreak.textContent = state.bestStreak;
+
+    if(pct === 1){
+      resultEmoji.textContent = '👑';
+      resultTitle.textContent = 'ឆ្នើមណាស់!';
+      resultSub.textContent = 'អ្នកឆ្លើយត្រូវទាំងអស់! ពិតជាប្រាជ្ញាសម្បូរណ៌!';
+    } else if(pct >= 0.7){
+      resultEmoji.textContent = '🏆';
+      resultTitle.textContent = 'ល្អប្រសើរ!';
+      resultSub.textContent = 'ស្នាដៃល្អណាស់ បន្តព្យាយាមទៀត!';
+    } else if(pct >= 0.4){
+      resultEmoji.textContent = '🌱';
+      resultTitle.textContent = 'អត់ទេ មិនអីទេ!';
+      resultSub.textContent = 'ល្បែងលើកក្រោយប្រាកដជាល្អជាងនេះ!';
+    } else {
+      resultEmoji.textContent = '💡';
+      resultTitle.textContent = 'ព្យាយាមទៀត!';
+      resultSub.textContent = 'រាល់ការខុចគឺជាមេរៀន — ព្យាយាមលេងម្តងទៀត!';
+    }
+  }
+
+})();
+</script>
+</body>
+</html>

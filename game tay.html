@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ប្រស្នាចំណេះដឹងទូទៅ</title>
+<style>
+  @font-face {
+    font-family: 'Battambang';
+    src: local('Battambang');
+  }
+
+  :root {
+    --bg-deep: #0f1b2d;
+    --bg-mid: #16273f;
+    --gold: #e8b84b;
+    --gold-soft: #f3d48a;
+    --cream: #f6efe0;
+    --green-correct: #4caf6e;
+    --red-wrong: #e3584f;
+    --line: rgba(232, 184, 75, 0.25);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    font-family: 'Khmer OS Battambang', 'Battambang', 'Noto Sans Khmer', sans-serif;
+    background: radial-gradient(circle at 20% 0%, #1c2f4a 0%, var(--bg-deep) 55%, #0a121f 100%);
+    color: var(--cream);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+  }
+
+  .stage {
+    width: 100%;
+    max-width: 560px;
+    margin: 24px 16px;
+    position: relative;
+  }
+
+  /* decorative top motif - inspired by Khmer temple silhouette lines */
+  .motif {
+    width: 100%;
+    height: 28px;
+    opacity: 0.6;
+    margin-bottom: 10px;
+  }
+
+  .card {
+    background: linear-gradient(165deg, var(--bg-mid) 0%, #122035 100%);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 28px 26px 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.03);
+    position: relative;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    border-radius: 18px 18px 0 0;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    margin: 0 0 4px;
+    color: var(--gold-soft);
+    letter-spacing: 0.5px;
+    text-align: center;
+  }
+
+  .subtitle {
+    text-align: center;
+    font-size: 0.85rem;
+    color: rgba(246,239,224,0.55);
+    margin-bottom: 22px;
+  }
+
+  /* SCREENS */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* START SCREEN */
+  .start-icon {
+    text-align: center;
+    font-size: 3rem;
+    margin-bottom: 14px;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 14px 18px;
+    border-radius: 12px;
+    border: none;
+    font-size: 1.05rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--gold) 0%, #c98f2c 100%);
+    color: #1a1305;
+    font-weight: 700;
+    box-shadow: 0 8px 20px rgba(232,184,75,0.25);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(232,184,75,0.35); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--cream);
+    margin-top: 10px;
+  }
+  .btn-ghost:hover { border-color: var(--gold); color: var(--gold-soft); }
+
+  /* PROGRESS */
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .progress-track {
+    flex: 1;
+    height: 8px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--gold-soft));
+    border-radius: 6px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+  .progress-label {
+    font-size: 0.8rem;
+    color: rgba(246,239,224,0.6);
+    white-space: nowrap;
+    min-width: 56px;
+    text-align: right;
+  }
+
+  .score-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(232,184,75,0.12);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 0.85rem;
+    color: var(--gold-soft);
+    margin-bottom: 16px;
+  }
+
+  .question-text {
+    font-size: 1.18rem;
+    line-height: 1.65;
+    margin: 4px 0 22px;
+    color: var(--cream);
+    font-weight: 600;
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    margin-bottom: 6px;
+  }
+
+  .option {
+    text-align: right;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.03);
+    color: var(--cream);
+    font-size: 1rem;
+    cursor: pointer;
+    font-family: inherit;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    direction: rtl;
+  }
+  .option .opt-text { direction: rtl; flex: 1; }
+  .option .opt-letter {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgba(232,184,75,0.15);
+    color: var(--gold-soft);
+    font-size: 0.8rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 12px;
+    flex-shrink: 0;
+  }
+
+  .option:not(.disabled):hover {
+    background: rgba(232,184,75,0.08);
+    border-color: var(--gold);
+    transform: translateY(-1px);
+  }
+
+  .option.correct {
+    background: rgba(76,175,110,0.18);
+    border-color: var(--green-correct);
+    color: #cdf0da;
+  }
+  .option.correct .opt-letter { background: var(--green-correct); color: #0c2614; }
+
+  .option.wrong {
+    background: rgba(227,88,79,0.18);
+    border-color: var(--red-wrong);
+    color: #f7d9d6;
+  }
+  .option.wrong .opt-letter { background: var(--red-wrong); color: #2a0a08; }
+
+  .option.disabled { cursor: default; }
+  .option.dim { opacity: 0.45; }
+
+  .feedback {
+    min-height: 24px;
+    font-size: 0.9rem;
+    text-align: center;
+    margin: 14px 0 4px;
+    font-weight: 600;
+  }
+  .feedback.correct-text { color: var(--green-correct); }
+  .feedback.wrong-text { color: var(--red-wrong); }
+
+  .next-btn-wrap {
+    margin-top: 10px;
+    min-height: 50px;
+  }
+
+  /* RESULT SCREEN */
+  .result-emoji {
+    text-align: center;
+    font-size: 3.2rem;
+    margin-bottom: 6px;
+  }
+  .result-score {
+    text-align: center;
+    font-size: 2.4rem;
+    font-weight: 800;
+    color: var(--gold-soft);
+    margin-bottom: 2px;
+  }
+  .result-total {
+    text-align: center;
+    font-size: 0.95rem;
+    color: rgba(246,239,224,0.6);
+    margin-bottom: 18px;
+  }
+  .result-message {
+    text-align: center;
+    font-size: 1rem;
+    margin-bottom: 24px;
+    color: var(--cream);
+    line-height: 1.6;
+  }
+
+  .review-list {
+    margin: 18px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .review-item {
+    font-size: 0.82rem;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    direction: rtl;
+  }
+  .review-item.ok { border-color: rgba(76,175,110,0.4); }
+  .review-item.bad { border-color: rgba(227,88,79,0.4); }
+  .review-mark { font-size: 1rem; margin-left: 10px; flex-shrink: 0; }
+
+  footer.hint {
+    text-align: center;
+    margin-top: 16px;
+    font-size: 0.72rem;
+    color: rgba(246,239,224,0.35);
+  }
+
+  @media (max-width: 380px) {
+    .card { padding: 22px 18px; }
+    h1 { font-size: 1.3rem; }
+    .question-text { font-size: 1.05rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <svg class="motif" viewBox="0 0 560 28" preserveAspectRatio="none">
+    <polyline points="0,24 40,24 60,4 80,24 120,24 140,4 160,24 200,24 220,4 240,24 280,24" fill="none" stroke="#e8b84b" stroke-width="1.5"/>
+    <polyline points="280,24 320,24 340,4 360,24 400,24 420,4 440,24 480,24 500,4 520,24 560,24" fill="none" stroke="#e8b84b" stroke-width="1.5"/>
+  </svg>
+
+  <div class="card">
+
+    <!-- START SCREEN -->
+    <div class="screen active" id="screen-start">
+      <div class="start-icon">🏆</div>
+      <h1>ប្រស្នាចំណេះដឹងទូទៅ</h1>
+      <div class="subtitle">សាកល្បងសមត្ថភាពចំណេះដឹងរបស់អ្នក • ១០ សំណួរ</div>
+      <button class="btn btn-primary" onclick="startQuiz()">ចូលលេង</button>
+    </div>
+
+    <!-- QUIZ SCREEN -->
+    <div class="screen" id="screen-quiz">
+      <div class="progress-row">
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-label" id="progressLabel">សំណួរ ១/១០</div>
+      </div>
+      <div class="score-pill">⭐ ពិន្ទុ: <span id="liveScore">0</span></div>
+
+      <div class="question-text" id="questionText"></div>
+      <div class="options" id="optionsList"></div>
+
+      <div class="feedback" id="feedback"></div>
+      <div class="next-btn-wrap" id="nextBtnWrap"></div>
+    </div>
+
+    <!-- RESULT SCREEN -->
+    <div class="screen" id="screen-result">
+      <div class="result-emoji" id="resultEmoji">🎉</div>
+      <div class="result-score" id="resultScore">0</div>
+      <div class="result-total">ពិន្ទុសរុបពី ១០</div>
+      <div class="result-message" id="resultMessage"></div>
+      <div class="review-list" id="reviewList"></div>
+      <button class="btn btn-primary" onclick="startQuiz()">លេងម្តងទៀត</button>
+    </div>
+
+  </div>
+  <footer class="hint">ចុចលើចម្លើយដើម្បីឆ្លើយតប</footer>
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    q: "តើប្រទេសកម្ពុជាមានរដ្ឋធានីឈ្មោះអ្វី?",
+    options: ["សៀមរាប", "ភ្នំពេញ", "បាត់ដំបង", "កំពង់ចាម"],
+    correct: 1
+  },
+  {
+    q: "តើភ្នំដែលខ្ពស់បំផុតនៅលើពិភពលោកមានឈ្មោះអ្វី?",
+    options: ["ភ្នំ Kilimanjaro", "ភ្នំ Everest", "ភ្នំ Fuji", "ភ្នំ Elbrus"],
+    correct: 1
+  },
+  {
+    q: "តើផ្កាយដែលនៅជិតផែនដីបំផុតមានឈ្មោះអ្វី?",
+    options: ["ព្រះច័ន្ទ", "ព្រះអាទិត្យ", "ភពអង្គារ", "ភពអ៊ុយរ៉ានុស"],
+    correct: 1
+  },
+  {
+    q: "តើទឹកក្តៅឆុះត្រូវនឹងសីតុណ្ហភាពប៉ុន្មានអង្សាសេ?",
+    options: ["80°C", "90°C", "100°C", "120°C"],
+    correct: 2
+  },
+  {
+    q: "តើសត្វណាមួយត្រូវបានគេចាត់ទុកថាជា \"ស្តេចសត្វព្រៃ\"?",
+    options: ["តោ", "ខ្លាដំបង", "ដំរី", "ខ្លាឃ្មុំ"],
+    correct: 0
+  },
+  {
+    q: "តើទ្វីបណាមួយដែលធំជាងគេនៅលើពិភពលោក?",
+    options: ["អាហ្រ្វិក", "អឺរ៉ុប", "អាស៊ី", "អាមេរិកខាងជើង"],
+    correct: 2
+  },
+  {
+    q: "តើប្រាសាទអង្គរវត្តស្ថិតនៅខេត្តណា?",
+    options: ["បាត់ដំបង", "សៀមរាប", "កំពត", "ព្រះវិហារ"],
+    correct: 1
+  },
+  {
+    q: "តើមួយឆ្នាំមានប៉ុន្មានខែ?",
+    options: ["10", "11", "12", "13"],
+    correct: 2
+  },
+  {
+    q: "តើទឹកជាសារធាតុគីមីមានរូបមន្តអ្វី?",
+    options: ["CO2", "H2O", "O2", "NaCl"],
+    correct: 1
+  },
+  {
+    q: "តើបេះដូងមនុស្សមានប៉ុន្មានបន្ទប់?",
+    options: ["2", "3", "4", "5"],
+    correct: 2
+  }
+];
+
+let currentIndex = 0;
+let score = 0;
+let answers = []; // {correct: bool}
+let locked = false;
+
+const screens = {
+  start: document.getElementById('screen-start'),
+  quiz: document.getElementById('screen-quiz'),
+  result: document.getElementById('screen-result')
+};
+
+function showScreen(name) {
+  Object.values(screens).forEach(s => s.classList.remove('active'));
+  screens[name].classList.add('active');
+}
+
+function startQuiz() {
+  currentIndex = 0;
+  score = 0;
+  answers = [];
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  locked = false;
+  const total = QUESTIONS.length;
+  const item = QUESTIONS[currentIndex];
+
+  document.getElementById('progressFill').style.width = ((currentIndex) / total * 100) + '%';
+  document.getElementById('progressLabel').textContent = `សំណួរ ${currentIndex + 1}/${total}`;
+  document.getElementById('liveScore').textContent = score;
+  document.getElementById('questionText').textContent = item.q;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('nextBtnWrap').innerHTML = '';
+
+  const letters = ['ក', 'ខ', 'គ', 'ឃ'];
+  const list = document.getElementById('optionsList');
+  list.innerHTML = '';
+
+  item.options.forEach((opt, idx) => {
+    const div = document.createElement('button');
+    div.className = 'option';
+    div.innerHTML = `<span class="opt-text">${opt}</span><span class="opt-letter">${letters[idx]}</span>`;
+    div.onclick = () => selectAnswer(idx);
+    list.appendChild(div);
+  });
+}
+
+function selectAnswer(idx) {
+  if (locked) return;
+  locked = true;
+
+  const item = QUESTIONS[currentIndex];
+  const isCorrect = idx === item.correct;
+  if (isCorrect) score++;
+  answers.push({ q: item.q, correct: isCorrect, chosen: item.options[idx], right: item.options[item.correct] });
+
+  const optionEls = document.querySelectorAll('#optionsList .option');
+  optionEls.forEach((el, i) => {
+    el.classList.add('disabled');
+    if (i === item.correct) el.classList.add('correct');
+    if (i === idx && idx !== item.correct) el.classList.add('wrong');
+    if (i !== idx && i !== item.correct) el.classList.add('dim');
+  });
+
+  const fb = document.getElementById('feedback');
+  if (isCorrect) {
+    fb.textContent = '✅ ត្រឹមត្រូវ! ល្អប្រសើរណាស់';
+    fb.className = 'feedback correct-text';
+  } else {
+    fb.textContent = `❌ មិនត្រឹមត្រូវ — ចម្លើយត្រូវគឺ "${item.options[item.correct]}"`;
+    fb.className = 'feedback wrong-text';
+  }
+
+  document.getElementById('liveScore').textContent = score;
+
+  const isLast = currentIndex === QUESTIONS.length - 1;
+  const btn = document.createElement('button');
+  btn.className = 'btn btn-primary';
+  btn.textContent = isLast ? 'មើលលទ្ធផល' : 'សំណួរបន្ទាប់';
+  btn.onclick = isLast ? showResult : nextQuestion;
+  document.getElementById('nextBtnWrap').innerHTML = '';
+  document.getElementById('nextBtnWrap').appendChild(btn);
+}
+
+function nextQuestion() {
+  currentIndex++;
+  renderQuestion();
+}
+
+function showResult() {
+  document.getElementById('progressFill').style.width = '100%';
+  showScreen('result');
+
+  const total = QUESTIONS.length;
+  document.getElementById('resultScore').textContent = score;
+
+  let emoji = '🎉';
+  let msg = '';
+  const pct = score / total;
+  if (pct === 1) { emoji = '🏆'; msg = 'អស្ចារ្យណាស់! អ្នកឆ្លើយបានត្រឹមត្រូវទាំងអស់!'; }
+  else if (pct >= 0.7) { emoji = '🌟'; msg = 'ល្អប្រសើរណាស់! ចំណេះដឹងរបស់អ្នកល្អណាស់!'; }
+  else if (pct >= 0.4) { emoji = '👍'; msg = 'មិនអាក្រក់ទេ! សាកល្បងម្តងទៀតដើម្បីទទួលបានពិន្ទុកាន់តែខ្ពស់!'; }
+  else { emoji = '💪'; msg = 'បន្តប្រឹងប្រែង! សាកល្បងម្តងទៀតមើល៍!'; }
+
+  document.getElementById('resultEmoji').textContent = emoji;
+  document.getElementById('resultMessage').textContent = msg;
+
+  const reviewList = document.getElementById('reviewList');
+  reviewList.innerHTML = '';
+  answers.forEach((a, i) => {
+    const div = document.createElement('div');
+    div.className = 'review-item ' + (a.correct ? 'ok' : 'bad');
+    div.innerHTML = `<span>សំណួរ ${i + 1}: ${a.q}</span><span class="review-mark">${a.correct ? '✅' : '❌'}</span>`;
+    reviewList.appendChild(div);
+  });
+}
+</script>
+</body>
+</html>
